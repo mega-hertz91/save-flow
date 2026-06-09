@@ -1,9 +1,8 @@
-import Fastify, { FastifyRequest } from "fastify";
+import Fastify from "fastify";
 import { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
 
 import routes from "./routes/index.js";
 import { DatabasePlugin, ConfigPlugin } from "./plugins/index.js";
-import { hostname } from "node:os";
 
 const fastify = Fastify({
   logger: true,

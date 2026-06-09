@@ -19,7 +19,11 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+    "paths": {
+      "@repo/shared-types": ["../../packages/shared-types/dist/index.d.ts"],
+      "@/*": ["./src/*"] 
+    },
   },
-  "include": ["src"]
+  "include": ["src"],
 }
