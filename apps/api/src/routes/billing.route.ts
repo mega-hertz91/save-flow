@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { ChargeInput, Wallet, LogItem } from "@repo/shared-types";
-import { ChargeSchema } from "@repo/shared-types";
+import { ChargeSchema, ResponseCode } from "@repo/shared-types";
 
 export default (fastify: FastifyInstance) => {
   /**
@@ -28,12 +28,12 @@ export default (fastify: FastifyInstance) => {
         const currentWallet = rows.at(0);
 
         if (!currentWallet) {
-          reply.code(404);
+          reply.code(ResponseCode.NOT_FOUND);
           throw new Error("Wallet is not found");
         }
 
         if (currentWallet.balance - amount <= 0) {
-          reply.code(402);
+          reply.code(ResponseCode.PAYMENT_REQUIRED);
           throw new Error("Insufficient funds to write off");
         }
 
@@ -42,6 +42,7 @@ export default (fastify: FastifyInstance) => {
           [amount, currentWallet.id],
         );
 
+        // TODO: сделать автоматическую генерацию строки полей и значений, так же сделать тип для кортежа вставки
         await client.query<LogItem>(
           "INSERT INTO transaction_logs (wallet_id, amount, type, status, metadata) VALUES($1, $2, $3, $4, $5)",
           [

@@ -1,0 +1,18 @@
+FROM node:20-alpine
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+RUN corepack enable
+
+WORKDIR /app
+
+# Копируем файлы зависимостей для кэширования слоя
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY apps/api/package.json ./apps/api/
+COPY apps/web/package.json ./apps/web/
+COPY packages/shared-types/package.json ./packages/shared-types/
+
+# Устанавливаем все зависимости, включая devDependencies
+RUN pnpm install
+
+# По умолчанию запускаем turbo dev из корня
+CMD ["pnpm", "turbo", "dev"]

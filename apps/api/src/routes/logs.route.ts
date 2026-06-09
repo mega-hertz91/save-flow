@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { PaginationInput, ByIdInput, LogItem } from "@repo/shared-types";
-import { PaginationSchema, ByIdSchema } from "@repo/shared-types";
+import { PaginationSchema, ByIdSchema, ResponseCode } from "@repo/shared-types";
 
 export default async (fastify: FastifyInstance) => {
   /**
@@ -40,7 +40,7 @@ export default async (fastify: FastifyInstance) => {
       );
 
       if (!rows.length) {
-        reply.code(404);
+        reply.code(ResponseCode.NOT_FOUND);
         return "Not found";
       }
 

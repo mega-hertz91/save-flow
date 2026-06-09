@@ -2,24 +2,25 @@ import Fastify, { FastifyRequest } from "fastify";
 import { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
 
 import routes from "./routes/index.js";
-import { DatabasePlugin } from "./plugins/pg.plugin.js";
+import { DatabasePlugin, ConfigPlugin } from "./plugins/index.js";
 
 const fastify = Fastify({
   logger: true,
 }).withTypeProvider<TypeBoxTypeProvider>();
 
 const start = async () => {
-  // Database connection
+  // Register config env
+  fastify.register(ConfigPlugin);
 
+  // Database connection
   await fastify.register(DatabasePlugin, {
-    // TODO: вынести в env переменные
-    user: "safeflow",
-    password: "root",
-    host: "127.0.0.1",
-    port: 5432,
-    database: "safeflow",
-    max: 20, // Максимум 20 соединений в пуле
-    idleTimeoutMillis: 30000,
+    user: fastify.config.DB_USER,
+    password: fastify.config.DB_PASSWORD,
+    host: fastify.config.DB_HOST,
+    port: fastify.config.DB_PORT,
+    database: fastify.config.DB_NAME,
+    max: fastify.config.DB_MAX_CONNECTIONS,
+    idleTimeoutMillis: fastify.config.DB_IDLE_MAX_MILLISECOND,
   });
 
   // Include routes
@@ -38,7 +39,7 @@ const start = async () => {
   });
 
   try {
-    await fastify.listen({ port: 3000 });
+    await fastify.listen({ port: fastify.config.PORT });
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);

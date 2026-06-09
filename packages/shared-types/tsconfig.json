@@ -3,13 +3,13 @@
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "declaration": true,
-    "outDir": "dist",
-    "rootDir": ".",
+    "declaration": true,            // Важно: генерирует .d.ts файлы типов
+    "declarationMap": true,         // Опционально: помогает Go to Definition в IDE
+    "outDir": "./dist",             // Куда складывать сборку
+    "rootDir": "./",                // Корневая папка для исходников общей библиотеки
     "strict": true,
     "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true
   },
-  "include": ["*.ts"]
+  "include": ["index.ts"]
 }

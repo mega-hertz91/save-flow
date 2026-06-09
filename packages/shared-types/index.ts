@@ -50,3 +50,8 @@ export interface Wallet {
   balance: number;
   updated_at: string;
 }
+
+export const ResponseCode = {
+  NOT_FOUND: 404,
+  PAYMENT_REQUIRED: 402,
+};
