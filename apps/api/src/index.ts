@@ -3,6 +3,7 @@ import { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
 
 import routes from "./routes/index.js";
 import { DatabasePlugin, ConfigPlugin } from "./plugins/index.js";
+import { hostname } from "node:os";
 
 const fastify = Fastify({
   logger: true,
@@ -10,7 +11,9 @@ const fastify = Fastify({
 
 const start = async () => {
   // Register config env
-  fastify.register(ConfigPlugin);
+  await fastify.register(ConfigPlugin);
+
+  fastify.log.info(fastify.config);
 
   // Database connection
   await fastify.register(DatabasePlugin, {
@@ -39,7 +42,10 @@ const start = async () => {
   });
 
   try {
-    await fastify.listen({ port: fastify.config.PORT });
+    await fastify.listen({
+      port: fastify.config.PORT,
+      host: fastify.config.HOST,
+    });
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);

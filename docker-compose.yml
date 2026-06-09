@@ -21,13 +21,16 @@ services:
   dev-environment:
     build:
       context: .
-      dockerfile: Dockerfile.dev
-    container_name: mono_dev_environment
+      dockerfile: dockerfile.dev
+    container_name: safeflow-app
     ports:
-      - "8080:8080" # Порт для API
+      - "3000:3000" # Порт для API
       - "5173:5173" # Порт для Vite (web)
     environment:
-      - DATABASE_URL=postgresql://user:password@database:5432/my_database
+      DB_USER: safeflow
+      DB_PASSWORD: root
+      DB_NAME: safeflow
+      DB_HOST: safeflow-db
     volumes:
       # Пробрасываем весь корень проекта, кроме node_modules и dist
       - .:/app
@@ -37,7 +40,7 @@ services:
       - /app/packages/shared-types/node_modules
       - /app/packages/shared-types/dist
     depends_on:
-      database:
+      safeflow-db:
         condition: service_started
     networks:
       - app-network

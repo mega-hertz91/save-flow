@@ -4,7 +4,7 @@ import fastifyEnv from "@fastify/env";
 import { Type, Static } from "@sinclair/typebox";
 
 const ConfigSchema = Type.Object({
-  PORT: Type.Number({ default: 8080 }),
+  PORT: Type.Number({ default: 3000 }),
   HOST: Type.String({ default: "0.0.0.0" }),
   DB_USER: Type.String({ minLength: 1 }),
   DB_PASSWORD: Type.String({ minLength: 1 }),
