@@ -16,3 +16,5 @@ RUN pnpm install
 
 # По умолчанию запускаем turbo dev из корня
 CMD ["pnpm", "turbo", "dev"]
+
+## TODO: вынести сборку каждого сервиса в отдельный файл, протестировать в PRODUTION
