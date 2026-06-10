@@ -19,7 +19,7 @@ export default function () {
   const url = "http://localhost:3000/api/v1/billing/charge";
   const payload = JSON.stringify({
     userId: 1,
-    amount: 2,
+    amount: 1,
   });
 
   const params = {

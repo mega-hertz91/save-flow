@@ -54,4 +54,6 @@ export interface Wallet {
 export const ResponseCode = {
   NOT_FOUND: 404,
   PAYMENT_REQUIRED: 402,
+  SUCCESS: 200,
+  CREATED: 201,
 };

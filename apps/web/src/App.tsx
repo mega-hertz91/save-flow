@@ -1,8 +1,9 @@
 import type { LogItem } from "@repo/shared-types";
 import type { LogItemTuple } from "./store";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { Virtuoso } from "react-virtuoso";
 import "./App.css";
+import { debounce } from "./utils/";
 
 import { useLogsStore, LogsStore } from "./store";
 
@@ -13,41 +14,97 @@ function App() {
   const normalizedLogs = Array.from(logs.entries());
 
   useEffect(() => {
-    const fetchLogs = async () => {
-      try {
-        const response = await fetch("/api/logs/?limit=100&offset=0");
+    let isStreaming = true;
 
-        if (response.ok) {
-          const logs = (await response.json()) as LogItem[];
-          setLogs(logs.map(({ id, ...other }) => [id, other]));
+    const startLogStream = async () => {
+      try {
+        const response = await fetch("/api/billing/stream");
+        if (!response.body) return;
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+
+        while (isStreaming) {
+          const { value, done } = await reader.read();
+          if (done) break;
+
+          const rawText = decoder.decode(value);
+          const lines = rawText.split("\n");
+
+          for (const line of lines) {
+            if (line.startsWith("data: ")) {
+              const jsonStr = line.replace("data: ", "").trim();
+              if (!jsonStr) continue;
+
+              try {
+                const { id, ...logItem }: LogItem = JSON.parse(jsonStr);
+
+                setLogs([[id, logItem]]);
+              } catch (e) {
+                console.error("Ошибка парсинга чанка лога:", e);
+              }
+            }
+          }
         }
       } catch (err) {
-        console.error(err);
+        console.error("Ошибка стриминга:", err);
       }
     };
 
-    fetchLogs();
+    startLogStream();
+
+    // При анмаунте страницы мягко закрываем стрим на клиенте
+    return () => {
+      isStreaming = false;
+    };
   }, [setLogs]);
+
+  const scrollHandler = useCallback((isAbottom: boolean) => {
+    if (isAbottom) {
+      return true; // can be 'auto' or false to avoid scrolling
+    } else {
+      return false;
+    }
+  }, []);
 
   return (
     <>
       <section className="container mx-auto py-4">
-        <h1 className="text-4xl mb-8">Logs</h1>
+        <h1 className="text-4xl mb-8 relative after:inline-block after:size-2 after:rounded after:bg-green-700 after:absolute after:top-0">
+          Logs
+        </h1>
         <Virtuoso
           style={{ height: "calc(100vh - 12vh)" }}
           data={normalizedLogs}
+          useWindowScroll
+          followOutput={debounce<boolean[], boolean>(scrollHandler, 300)}
           itemContent={(_, [id, log]: LogItemTuple) => (
             <div
+              className="grid grid-cols-12 gap-x-2"
               style={{
                 padding: "0.5rem",
-                height: "50px",
+                height: "100px",
                 borderBottom: `1px solid var(--border)`,
               }}
             >
-              <p>
-                <strong>Transaction ID: {id}</strong>
-              </p>
-              <div>Date: {log.created_at}</div>
+              <div className="col-span-4">
+                <p>
+                  <strong>Transaction ID</strong>
+                </p>
+                <p>{id}</p>
+              </div>
+              <div className="col-span-2">
+                <p>Amount</p>
+                <p>{log.amount} USD</p>
+              </div>
+              <div className="col-span-2">
+                <p>Status</p>
+                <p className="p-1 bg-amber-100 rounded inline">{log.status}</p>
+              </div>
+              <div className="text-sm col-span-3">
+                <p>Date: </p>
+                <p>{log.created_at}</p>
+              </div>
             </div>
           )}
         />
