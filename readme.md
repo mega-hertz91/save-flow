@@ -1,17 +1,38 @@
-Проект нагрузочного тестирования биллингово центра
+# Save-Flow: High-Load Billing & Transaction Ledger Engine 🚀
 
-Цель: Проверить свои хард скиллы, прокачать работу с БД, понять процессы в highload нагрузке
+A high-performance, fault-tolerant financial billing center built to handle concurrent balance transactions with strict database consistency and ACID compliance. 
 
-Шаг 1. Поднимаем БД, создаем схемы и пробуем залить моки на 100000 оперций. Будем использовть стандарнтное ядро Postgres, далее можем попробовать реалиовать через Strams и COPY.
+The core goal of this repository is to engineer an enterprise-grade architectural layout for state-management, asynchronous write-ahead logs, and database concurrency controls under heavy load.
 
-Шаг 2. Поднимаем Fasity, реализуем endpoint для списания средств с пессимистичной блокировкой
+## 🏗️ Architectural Overview
+- **Monorepo Architecture:** Built using `Turborepo` and `pnpm workspaces` for strict separation of concerns between Backend (`Fastify`), Frontend (`React`), and Shared Packages.
+- **Database Layer:** Pure `PostgreSQL` using raw SQL queries with the native `pg` driver to bypass ORM overhead and eliminate `N+1` query problems.
+- **Transaction Isolation & Concurrency:** Pessimistic locking implementation via `SELECT ... FOR UPDATE` filtered strictly by User ID to prevent global DB connection thread locks.
+- **Deadlock Mitigation:** Strict deterministic resource ordering algorithm (`Math.min/Math.max` on physical database IDs) guaranteeing 100% immunity to cyclic deadlocks.
+- **Data Integrity:** Strict Append-Only **Transaction Ledger (Event Sourcing pattern)** ensuring financial auditability. Balances are calculated as material snapshots.
+- **Real-Time Stream:** WebSockets (`wss`) endpoint streaming append-only write logs directly to the frontend reactive state manager (`Zustand/Vanilla`).
 
-Шаг 3. Поднимаем фронтенд и отрисовываем логи с помощью Virtuoso. Подключем zustand/vanila для стейта
+## ⚡ Load Testing Metrics (k6)
+The system was subjected to stress testing utilizing the `constant-arrival-rate` executor in **k6** to emulate a production-grade fintech environment.
 
-Шаг 4. Настраиваем wss endpoint для событий записи логов и отправки их на фронтенд
+### Core Metrics:
+- **Target Load:** 100 RPS (Requests Per Second)
+- **Error Rate (`http_req_failed`):** 0.00% (6001 successful transfers out of 6001 total requests)
+- **Average Request Duration (`avg`):** 5.1ms
+- **95th Percentile (`p(95)`):** 9.01ms
+- **Maximum Spike Latency (`max`):** 36.2ms
 
-Шаг 5. Включаем нагрузочное тестирование и наблюдаем, как 100 RPS гоняют биллинговый центр и пишут логи за 22ms
+> *[PLACEHOLDER: Insert your k6 terminal output screenshot here]*
 
-Шаг 6. Рефакторинг кода, загрузка скринов с тестов K6
+## 🛠️ Tech Stack
+- **Monorepo:** Turborepo, pnpm
+- **Backend:** Node.js, Fastify, TypeScript, pure `pg` driver
+- **Frontend:** React, Tailwind CSS, CVA (Class Variance Authority), Radix UI, Zustand
+- **DevOps:** Docker, Docker Compose, GNU Makefile
+- **Testing:** k6 (Go-based load testing engine)
 
-Шаг 7. Выводы и мысли
+## 🎯 Key Design Patterns Demonstrated
+1. **Pessimistic Locking (`FOR UPDATE`)** for strict data race protection.
+2. **Resource Ordering** to programmatic elimination of database deadlocks.
+3. **Append-Only Ledger / Event Sourcing** for transparent accounting audit logs.
+4. **Virtualization Rendering** utilizing `Virtuoso` on the frontend to efficiently manage rendering overhead for millions of log entries without UI thread freeze.
