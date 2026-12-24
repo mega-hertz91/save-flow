@@ -1,71 +1,79 @@
-import type { LogItem } from "@repo/shared-types";
-import type { LogItemTuple } from "./store";
-import { useCallback, useEffect } from "react";
+import { ZodError, prettifyError } from "zod";
+import { useEffect, useState, useTransition } from "react";
 import { Virtuoso } from "react-virtuoso";
 import "./App.css";
-import { debounce } from "./utils/";
-
+// import { debounce } from "./utils/";
+import { getLogs } from "./lib/client";
 import { useLogsStore, LogsStore } from "./store";
 
+const LIMIT = 15;
+
+const Footer = () => {
+  return (
+    <div className="flex justify-center items-center p-4">
+      <p className="text-sm text-gray-500">Loading more logs...</p>
+    </div>
+  );
+}
+
 function App() {
+  const [success, setSuccess] = useState(true);
+  const [limit, setLimit] = useState(LIMIT);
+  const [offset, setOffset] = useState(0);
   const logs = useLogsStore((state) => state.items);
   const setLogs = LogsStore.getState().setItems;
-
-  const normalizedLogs = Array.from(logs.entries());
+  const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    let isStreaming = true;
+    const abortController = new AbortController();
 
-    const startLogStream = async () => {
+    const fetchLogs = async () => {
       try {
-        const response = await fetch("/api/billing/stream");
-        if (!response.body) return;
+        const { data, success } = await getLogs({ method: "GET", signal: abortController.signal
+        }, { limit, offset });
 
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder("utf-8");
+        if (!success) return;
+        setSuccess(success);
 
-        while (isStreaming) {
-          const { value, done } = await reader.read();
-          if (done) break;
-
-          const rawText = decoder.decode(value);
-          const lines = rawText.split("\n");
-
-          for (const line of lines) {
-            if (line.startsWith("data: ")) {
-              const jsonStr = line.replace("data: ", "").trim();
-              if (!jsonStr) continue;
-
-              try {
-                const { id, ...logItem }: LogItem = JSON.parse(jsonStr);
-
-                setLogs([[id, logItem]]);
-              } catch (e) {
-                console.error("Ошибка парсинга чанка лога:", e);
-              }
-            }
-          }
+        setLogs(data);
+      } catch (error) {
+        if (error instanceof ZodError) {
+          console.error("Ошибка валидации данных:", prettifyError(error));
         }
-      } catch (err) {
-        console.error("Ошибка стриминга:", err);
+        console.error("Ошибка при получении логов:", error);
+        setSuccess(false);
       }
-    };
+    }
 
-    startLogStream();
+    startTransition(async () => {
+      await fetchLogs();
+    })
+
 
     // При анмаунте страницы мягко закрываем стрим на клиенте
     return () => {
-      isStreaming = false;
+      abortController.abort('Component unmounted, aborting fetch request');
     };
-  }, [setLogs]);
+  }, [limit, offset, setLogs]);
 
-  const scrollHandler = useCallback((isAbottom: boolean) => {
-    if (isAbottom) {
-      return true; // can be 'auto' or false to avoid scrolling
-    } else {
-      return false;
-    }
-  }, []);
+  // const scrollHandler = useCallback((isAbottom: boolean) => {
+  //   if (isAbottom) {
+  //     return true; // can be 'auto' or false to avoid scrolling
+  //   } else {
+  //     return false;
+  //   }
+  // }, []);
+
+  if (!success) {
+    return (
+      <section className="container mx-auto py-4">
+        <h1 className="text-4xl mb-8 relative after:inline-block after:size-2 after:rounded after:bg-green-700 after:absolute after:top-0">
+          Logs
+        </h1>
+        <p>Failed to fetch logs</p>
+      </section>
+    );
+  }
 
   return (
     <>
@@ -75,10 +83,15 @@ function App() {
         </h1>
         <Virtuoso
           style={{ height: "calc(100vh - 12vh)" }}
-          data={normalizedLogs}
+          data={logs}
           useWindowScroll
-          followOutput={debounce<boolean[], boolean>(scrollHandler, 300)}
-          itemContent={(_, [id, log]: LogItemTuple) => (
+          context={{ isPending }}
+          endReached={() => {
+            setLimit((prevLimit) => prevLimit + LIMIT);
+            setOffset((prevOffset) => prevOffset + LIMIT);
+          }}
+          components={{ Footer }}
+          itemContent={(_, item) => (
             <div
               className="grid grid-cols-12 gap-x-2"
               style={{
@@ -91,22 +104,23 @@ function App() {
                 <p>
                   <strong>Transaction ID</strong>
                 </p>
-                <p>{id}</p>
+                <p>{item.id}</p>
               </div>
               <div className="col-span-2">
                 <p>Amount</p>
-                <p>{log.amount} USD</p>
+                <p>{item.amount} USD</p>
               </div>
               <div className="col-span-2">
                 <p>Status</p>
-                <p className="p-1 bg-amber-100 rounded inline">{log.status}</p>
+                <p className="p-1 bg-amber-100 rounded inline">{item.status}</p>
               </div>
-              <div className="text-sm col-span-3">
-                <p>Date: </p>
-                <p>{log.created_at}</p>
+              <div className="col-span-4">
+                <p>Date:</p>
+                <p className="p-1">{String(item.created_at)}</p>
               </div>
             </div>
           )}
+
         />
       </section>
     </>

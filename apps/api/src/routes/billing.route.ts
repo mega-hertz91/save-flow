@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
+import type { ChargeInput, WalletEntity, LogEntity } from "@repo/shared-types";
 import { EventEmitter } from "events";
-import type { ChargeInput, Wallet, LogItem } from "@repo/shared-types";
 import { ChargeSchema, ResponseCode } from "@repo/shared-types";
 
 const EVENT_MANE_TRANSACTION = "new_transaction";
@@ -29,7 +29,7 @@ export default (fastify: FastifyInstance) => {
         await client.query("BEGIN");
 
         // Blocking string for transaction
-        const { rows } = await client.query<Wallet>(
+        const { rows } = await client.query<WalletEntity>(
           "SELECT * FROM wallets WHERE user_id = $1 FOR UPDATE",
           [userId],
         );
@@ -52,7 +52,7 @@ export default (fastify: FastifyInstance) => {
         );
 
         // TODO: сделать автоматическую генерацию строки полей и значений, так же сделать тип для кортежа вставки
-        const { rows: rowsLog }: { rows: LogItem[] } = await client.query(
+        const { rows: rowsLog }: { rows: LogEntity[] } = await client.query(
           "INSERT INTO transaction_logs (wallet_id, amount, type, status, metadata) VALUES($1, $2, $3, $4, $5) RETURNING *",
           [
             currentWallet.id,
@@ -95,7 +95,7 @@ export default (fastify: FastifyInstance) => {
       Connection: "keep-alive",
     });
 
-    const onTransaction = (log: LogItem) => {
+    const onTransaction = (log: LogEntity) => {
       // Формат SSE требует строгого синтаксиса: "data: JSON\n\n"
       reply.raw.write(`data: ${JSON.stringify(log)}\n\n`);
     };

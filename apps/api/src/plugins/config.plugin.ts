@@ -1,25 +1,29 @@
 import fp from "fastify-plugin";
 import { FastifyInstance } from "fastify";
 import fastifyEnv from "@fastify/env";
-import { Type, Static } from "@sinclair/typebox";
+import z from "zod";
 
-const ConfigSchema = Type.Object({
-  PORT: Type.Number({ default: 3000 }),
-  HOST: Type.String({ default: "0.0.0.0" }),
-  DB_USER: Type.String({ minLength: 1 }),
-  DB_PASSWORD: Type.String({ minLength: 1 }),
-  DB_NAME: Type.String({ minLength: 1 }),
-  DB_HOST: Type.String({ minLength: 1 }),
-  DB_PORT: Type.Number({ default: 5432 }),
-  DB_MAX_CONNECTIONS: Type.Number({ default: 20 }),
-  DB_IDLE_MAX_MILLISECOND: Type.Number({ default: 30000 }),
+/**
+ * Сехма для конфигурации приложения API
+ */
+const configSchema = z.object({
+  PORT: z.number().default(3000),
+  HOST: z.string().default("0.0.0.0"),
+  DB_USER: z.string().min(1),
+  DB_PASSWORD: z.string().min(1),
+  DB_NAME: z.string().min(1),
+  DB_HOST: z.string().min(1),
+  DB_PORT: z.number().default(5432),
+  DB_MAX_CONNECTIONS: z.number().default(20),
+  DB_IDLE_MAX_MILLISECOND: z.number().default(30000),
 });
 
-type ConfigType = Static<typeof ConfigSchema>;
+type ConfigType = z.infer<typeof configSchema>;
 
 export const ConfigPlugin = fp(async (fastify: FastifyInstance) => {
   await fastify.register(fastifyEnv, {
-    schema: ConfigSchema,
+    confKey: "config",
+    schema: z.toJSONSchema(configSchema, { target: 'draft-7' }),
     dotenv: true,
   });
 });

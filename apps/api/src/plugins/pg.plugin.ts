@@ -2,12 +2,6 @@ import { type FastifyInstance, type FastifyPluginAsync } from "fastify";
 import { Pool, type PoolConfig } from "pg";
 import fp from "fastify-plugin";
 
-declare module "fastify" {
-  interface FastifyInstance {
-    pg: Pool;
-  }
-}
-
 const pgPlugin: FastifyPluginAsync<PoolConfig> = async (
   fastify: FastifyInstance,
   options: PoolConfig,
@@ -38,3 +32,9 @@ const pgPlugin: FastifyPluginAsync<PoolConfig> = async (
 export const DatabasePlugin = fp(pgPlugin, {
   name: "api-postgres",
 });
+
+declare module "fastify" {
+  interface FastifyInstance {
+    pg: Pool;
+  }
+}

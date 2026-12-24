@@ -1,25 +1,21 @@
-import type { LogItem } from "@repo/shared-types";
+import type { LogEntity, LogEntityArray } from "@repo/shared-types";
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
 
-type LogItemSimple = Omit<LogItem, "id">;
+type LogItemSimple = Omit<LogEntity, "id">;
 
 export type LogItemTuple = [id: string, LogItemSimple];
 
 interface LogsStore {
-  items: Map<string, LogItemSimple>;
-  setItems: (items: LogItemTuple[]) => void;
+  items: LogEntityArray;
+  setItems: (items: LogEntityArray) => void;
 }
 
 export const LogsStore = createStore<LogsStore>((set) => ({
-  items: new Map(),
+  items: [],
   setItems: (items) =>
     set(({ items: stateItems }) => {
-      const next = new Map(stateItems);
-
-      items.forEach(([id, item]) => {
-        next.set(id, item);
-      });
+      const next = [...stateItems, ...items];
 
       return { items: next };
     }),

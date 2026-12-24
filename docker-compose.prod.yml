@@ -1,0 +1,55 @@
+services:
+  safeflow-db:
+    image: postgres:15-alpine
+    container_name: safeflow-db
+    environment:
+      POSTGRES_USER: safeflow
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: safeflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - app-network
+
+  safeflow-cache:
+    image: redis:7-alpine
+    container_name: safeflow-cache
+    ports:
+      - "6379:6379"
+  dev-environment:
+    build:
+      context: .
+      dockerfile: dockerfile.dev
+    container_name: safeflow-app
+    command: ["pnpm", "turbo", "dev"]
+    ports:
+      - "3000:3000" # Порт для API
+      - "5173:5173" # Порт для Vite (web)
+    environment:
+      DB_USER: safeflow
+      DB_PASSWORD: root
+      DB_NAME: safeflow
+      DB_HOST: safeflow-db
+    volumes:
+      # Пробрасываем весь корень проекта, кроме node_modules и dist
+      - .:/app
+      - /app/node_modules
+      - /app/apps/api/node_modules
+      - /app/apps/web/node_modules
+      - /app/packages/shared-types/node_modules
+      - /app/packages/shared-types/dist
+    depends_on:
+      safeflow-db:
+        condition: service_started
+    networks:
+      - app-network
+
+volumes:
+  pgdata:
+
+networks:
+  app-network:
+    driver: bridge
