@@ -11,6 +11,9 @@ export const UserSchema = z.object({
 
 export type UserEntity = z.infer<typeof UserSchema>;
 
+/**
+ * Pagination schema
+ */
 export const PaginationSchema = z.object({
   limit: z.union([
     z.string().min(1).default("10").transform((val) => parseInt(val, 10)),
@@ -23,6 +26,16 @@ export const PaginationSchema = z.object({
 });
 
 export type PaginationEntity = z.infer<typeof PaginationSchema>;
+
+export const CursorSchema = z.object({
+  cursor: z.coerce.date(),
+  limit: z.union([
+    z.string().min(1).default("10").transform((val) => parseInt(val, 10)),
+    z.number().min(1)
+  ]),
+});
+
+export type CursorEntity = z.infer<typeof CursorSchema>;
 
 /**
  * UUID schema

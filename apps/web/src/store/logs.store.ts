@@ -1,11 +1,10 @@
-import type { LogEntity, LogEntityArray } from "@repo/shared-types";
+import type { LogEntityArray } from "@repo/shared-types";
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
 
-type LogItemSimple = Omit<LogEntity, "id">;
-
-export type LogItemTuple = [id: string, LogItemSimple];
-
+/*
+* Store for logs data
+*/
 interface LogsStore {
   items: LogEntityArray;
   setItems: (items: LogEntityArray) => void;

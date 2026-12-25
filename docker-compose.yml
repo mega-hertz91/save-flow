@@ -10,7 +10,19 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./db/schema.sql:/docker-entrypoint-initdb.d/init.sql
+
+    # Жесткий лимит ОЗУ + Page Cache (главный ограничитель!)
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+
+    command: >
+      postgres
+      -c shared_buffers=64MB
+      -c work_mem=2MB
+      -c maintenance_work_mem=32MB
+      -c effective_cache_size=128MB
+      -c max_connections=50
 
 volumes:
   pgdata:

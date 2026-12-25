@@ -1,20 +1,20 @@
 import type { FastifyInstance } from "fastify";
-import type { PaginationEntity, UUIDRule } from "@repo/shared-types";
+import type { PaginationEntity, UUIDRule, CursorEntity } from "@repo/shared-types";
+import { StatusCodes, ReasonPhrases } from "http-status-codes";
 import { ZodError, prettifyError } from "zod";
-import { LogItemArraySchema, LogItemSchema } from "@repo/shared-types";
-import { PaginationSchema, UUIDSchema, ResponseCode } from "@repo/shared-types";
+import { LogItemArraySchema, LogItemSchema,  PaginationSchema, UUIDSchema, CursorSchema } from "@repo/shared-types";
 
 export default async (fastify: FastifyInstance) => {
-  fastify.get<{ Querystring: PaginationEntity }>(
+  fastify.get<{ Querystring: CursorEntity }>(
     "/",
-    { schema: { querystring: PaginationSchema } },
+    { schema: { querystring: CursorSchema } },
     async (request) => {
       try {
-        const { limit, offset } = request.query;
+        const { limit, cursor } = request.query;
 
         const { rows } = await fastify.pg.query(
-          "SELECT * FROM transaction_logs ORDER BY created_at DESC LIMIT $1 OFFSET $2",
-          [limit, offset],
+          "SELECT * FROM transaction_logs WHERE created_at < $2 ORDER BY created_at DESC LIMIT $1",
+          [limit, cursor],
         );
 
         const parsedRows = LogItemArraySchema.parse(rows);
@@ -43,8 +43,8 @@ export default async (fastify: FastifyInstance) => {
         );
 
         if (!rows.length) {
-          reply.code(ResponseCode.NOT_FOUND);
-          return "Not found";
+          reply.code(StatusCodes.NOT_FOUND);
+          return ReasonPhrases.NOT_FOUND;
         }
 
         const parsedRow = LogItemSchema.parse(rows[0]);

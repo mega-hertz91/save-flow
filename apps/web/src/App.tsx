@@ -18,8 +18,7 @@ const Footer = () => {
 
 function App() {
   const [success, setSuccess] = useState(true);
-  const [limit, setLimit] = useState(LIMIT);
-  const [offset, setOffset] = useState(0);
+  const [cursor, setCursor] = useState(new Date());
   const logs = useLogsStore((state) => state.items);
   const setLogs = LogsStore.getState().setItems;
   const [isPending, startTransition] = useTransition();
@@ -30,7 +29,7 @@ function App() {
     const fetchLogs = async () => {
       try {
         const { data, success } = await getLogs({ method: "GET", signal: abortController.signal
-        }, { limit, offset });
+        }, { limit: LIMIT, cursor });
 
         if (!success) return;
         setSuccess(success);
@@ -54,7 +53,7 @@ function App() {
     return () => {
       abortController.abort('Component unmounted, aborting fetch request');
     };
-  }, [limit, offset, setLogs]);
+  }, [cursor, setLogs]);
 
   // const scrollHandler = useCallback((isAbottom: boolean) => {
   //   if (isAbottom) {
@@ -87,8 +86,7 @@ function App() {
           useWindowScroll
           context={{ isPending }}
           endReached={() => {
-            setLimit((prevLimit) => prevLimit + LIMIT);
-            setOffset((prevOffset) => prevOffset + LIMIT);
+            setCursor(logs.at(-1)?.created_at);
           }}
           components={{ Footer }}
           itemContent={(_, item) => (
